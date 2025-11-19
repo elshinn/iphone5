@@ -1,0 +1,1375 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>iPhone 5 - Full Interactive</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* --- ГЛОБАЛЬНЫЕ СТИЛИ --- */
+        :root {
+            --app-transition: 0.4s cubic-bezier(0.3, 1, 0.3, 1);
+            --ios-blue: #007aff;
+            --ios-green: #4cd964;
+            --ios-gray: #8e8e93;
+            --ios-red: #ff3b30;
+            --ios-yellow: #ffcc00;
+        }
+
+        * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+        body {
+            margin: 0; height: 100vh; display: flex; justify-content: center; align-items: center;
+            background: radial-gradient(circle at center, #dcdcdc 0%, #a0a0a0 100%);
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+            overflow: hidden;
+        }
+
+        /* --- КОРПУС ТЕЛЕФОНА --- */
+        .iphone-chassis {
+            position: relative;
+            width: 320px; height: 640px;
+            background: #2c2c2c;
+            border-radius: 50px;
+            box-shadow: 
+                inset 0 0 0 2px #555, 
+                0 0 0 2px #1a1a1a,
+                0 0 0 4px #777,
+                0 0 0 5px #111,
+                25px 25px 50px rgba(0,0,0,0.5), -10px -10px 30px rgba(255,255,255,0.2);
+            z-index: 1;
+            transition: transform 0.3s;
+        }
+
+        /* Физические кнопки */
+        .hw-btn { position: absolute; background: #2c2c2c; border: 1px solid #111; cursor: pointer; transition: 0.1s; }
+        .hw-btn:active { filter: brightness(0.8); transform: scale(0.95); }
+        
+        .btn-mute { top: 80px; left: -6px; width: 6px; height: 25px; border-radius: 2px 0 0 2px; }
+        .btn-vol-up { top: 130px; left: -6px; width: 6px; height: 20px; border-radius: 2px 0 0 2px; }
+        .btn-vol-down { top: 165px; left: -6px; width: 6px; height: 20px; border-radius: 2px 0 0 2px; }
+        .btn-power { top: -6px; right: 60px; width: 50px; height: 6px; border-radius: 2px 2px 0 0; }
+
+        /* Фронтальная панель */
+        .bezel-top { height: 90px; display: flex; justify-content: center; align-items: center; position: relative; }
+        .camera { width: 10px; height: 10px; background: #000; border-radius: 50%; position: absolute; top: 35px; box-shadow: inset 0 0 3px rgba(255,255,255,0.3); }
+        .speaker { width: 60px; height: 12px; background: #111; border-radius: 10px; position: absolute; top: 55px; background-image: radial-gradient(#444 40%, transparent 41%); background-size: 3px 3px; border: 1px solid #000; }
+        
+        .bezel-bottom { height: 90px; position: absolute; bottom: 0; width: 100%; display: flex; justify-content: center; align-items: center; }
+        .home-btn {
+            width: 60px; height: 60px; border-radius: 50%;
+            background: radial-gradient(#333 90%, #000 100%);
+            border: 2px solid #111; display: flex; justify-content: center; align-items: center;
+            cursor: pointer; box-shadow: inset 0 2px 5px rgba(0,0,0,0.9);
+        }
+        .home-btn:active { transform: scale(0.96); }
+        .home-square { width: 20px; height: 20px; border: 2px solid #666; border-radius: 5px; }
+
+        /* --- ЭКРАН --- */
+        .screen-container {
+            width: 286px; height: 460px; background: #000; margin: 0 auto;
+            position: relative; overflow: hidden; border: 2px solid #0d0d0d;
+        }
+
+        #black-screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: #000; z-index: 999; visibility: hidden; opacity: 0;
+            transition: opacity 0.2s;
+        }
+        #black-screen.active { visibility: visible; opacity: 1; }
+
+        .wallpaper {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: url('https://images.unsplash.com/photo-1506744038136-46273834b3fb?q=80&w=1000&auto=format&fit=crop') center/cover;
+            transition: transform 0.3s; z-index: 0;
+        }
+
+        .status-bar {
+            height: 20px; width: 100%; background: rgba(0,0,0,0.15);
+            position: absolute; top: 0; z-index: 100; color: #fff;
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 0 6px; font-size: 11px; font-weight: 600;
+        }
+        
+        #lock-screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 50; color: #fff; display: flex; flex-direction: column; align-items: center;
+            transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+            padding-top: 50px;
+        }
+        #lock-screen.hidden { transform: translateY(-100%); }
+        .ls-time { font-size: 70px; font-weight: 100; line-height: 1; }
+        .ls-date { font-size: 18px; margin-top: 5px; }
+        .swipe-text { margin-top: auto; margin-bottom: 25px; font-size: 16px; opacity: 0.8; animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
+
+        /* Home Screen */
+        #home-screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 10; padding-top: 25px; display: grid; grid-template-rows: 1fr auto;
+            transition: transform 0.4s, opacity 0.4s;
+            opacity: 0; pointer-events: none;
+        }
+        #home-screen.unlocked { opacity: 1; pointer-events: auto; }
+        #home-screen.scaled { transform: scale(0.85); opacity: 0; filter: grayscale(1); pointer-events: none; }
+
+        .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px 10px; padding: 10px 14px; align-content: start; }
+        .dock { height: 85px; background: rgba(255,255,255,0.25); backdrop-filter: blur(10px); display: flex; justify-content: space-evenly; align-items: center; }
+
+        .icon-wrap { display: flex; flex-direction: column; align-items: center; cursor: pointer; transition: 0.1s; }
+        .icon-wrap:active { transform: scale(0.9); filter: brightness(0.8); }
+        .app-icon {
+            width: 54px; height: 54px; border-radius: 12px; display: flex; justify-content: center; align-items: center;
+            color: #fff; font-size: 26px; position: relative; overflow: hidden;
+            background: linear-gradient(to bottom right, #555, #333);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        }
+        .app-icon::after { content: ''; position: absolute; top: 0; width: 100%; height: 50%; background: linear-gradient(rgba(255,255,255,0.5), transparent); }
+        .app-name { color: #fff; font-size: 11px; margin-top: 4px; text-shadow: 0 1px 2px rgba(0,0,0,0.8); }
+
+        /* --- APP WINDOW --- */
+        .app-window {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: #f2f2f7; z-index: 60;
+            display: none; flex-direction: column;
+            animation: openApp 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+        .app-window.active { display: flex; }
+        @keyframes openApp { from { transform: scale(0.5); opacity: 0; border-radius: 50px; } to { transform: scale(1); opacity: 1; border-radius: 0; } }
+
+        .app-header {
+            height: 44px; background: #f8f8f8; border-bottom: 1px solid #c8c7cc;
+            display: flex; justify-content: center; align-items: center;
+            font-weight: 600; font-size: 17px; color: #000; padding-top: 15px;
+            position: relative; z-index: 2; flex-shrink: 0;
+        }
+        .app-content { flex: 1; overflow-y: auto; position: relative; }
+
+        /* --- APP SPECIFIC STYLES --- */
+
+        /* Calculator */
+        .calc-grid { display: grid; grid-template-columns: repeat(4, 1fr); height: 100%; background: #000; }
+        .calc-display { grid-column: span 4; background: #000; color: #fff; font-size: 50px; display: flex; align-items: flex-end; justify-content: flex-end; padding: 20px; font-weight: 300; }
+        .calc-btn { border: 1px solid #111; display: flex; justify-content: center; align-items: center; font-size: 24px; color: #fff; cursor: pointer; }
+        .calc-btn:active { opacity: 0.7; }
+        .c-grey { background: #a5a5a5; color: #000; }
+        .c-dark { background: #333; }
+        .c-orange { background: #ff9500; }
+        .c-zero { grid-column: span 2; justify-content: flex-start; padding-left: 25px; }
+
+        /* Camera */
+        .camera-view { width: 100%; height: 100%; background: #000; display: flex; flex-direction: column; }
+        video#cam-feed { width: 100%; height: 80%; object-fit: cover; }
+        .cam-controls { flex: 1; background: #000; display: flex; justify-content: center; align-items: center; }
+        .shutter-btn { width: 60px; height: 60px; background: #fff; border-radius: 50%; border: 4px solid #ccc; cursor: pointer; }
+        .shutter-btn:active { background: #ccc; }
+
+        /* Messages */
+        .msg-list { padding: 15px; display: flex; flex-direction: column; gap: 10px; }
+        .msg { max-width: 70%; padding: 8px 12px; border-radius: 15px; font-size: 14px; line-height: 1.4; }
+        .msg.received { background: #e5e5ea; align-self: flex-start; color: #000; border-bottom-left-radius: 5px; }
+        .msg.sent { background: #007aff; align-self: flex-end; color: #fff; border-bottom-right-radius: 5px; }
+        .msg-input-area { height: 50px; background: #fff; border-top: 1px solid #ccc; display: flex; align-items: center; padding: 0 10px; }
+        .msg-input { flex: 1; border: 1px solid #ccc; border-radius: 15px; padding: 5px 10px; margin-right: 10px; outline: none; }
+
+        /* Settings */
+        .settings-list { display: flex; flex-direction: column; background: #efeff4; height: 100%; }
+        .s-group { margin-top: 20px; background: #fff; border-top: 1px solid #c8c7cc; border-bottom: 1px solid #c8c7cc; }
+        .s-item { padding: 12px 15px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e5e5e5; }
+        .s-item:last-child { border-bottom: none; }
+        .toggle { width: 50px; height: 30px; background: #4cd964; border-radius: 15px; position: relative; cursor: pointer; transition: 0.3s; }
+        .toggle.off { background: #e5e5e5; }
+        .toggle::after { content: ''; width: 26px; height: 26px; background: #fff; border-radius: 50%; position: absolute; top: 2px; right: 2px; box-shadow: 0 2px 4px rgba(0,0,0,0.2); transition: 0.3s; }
+        .toggle.off::after { right: 22px; }
+
+        /* Weather */
+        #app-weather { background: linear-gradient(to bottom, #1e3c72, #2a5298); color: #fff; }
+        .weather-main { flex: 1; display: flex; flex-direction: column; align-items: center; padding-top: 40px; }
+        .w-city { font-size: 32px; font-weight: 300; }
+        .w-temp { font-size: 90px; font-weight: 100; margin: 10px 0; }
+        .w-desc { font-size: 18px; opacity: 0.9; }
+        .w-week { margin-top: auto; width: 100%; background: rgba(0,0,0,0.1); }
+        .w-day { display: flex; justify-content: space-between; padding: 12px 20px; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 16px; }
+
+        /* Photos */
+        .photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 2px; }
+        .photo-item { aspect-ratio: 1; background: #333; overflow: hidden; position: relative; }
+        .photo-item img { width: 100%; height: 100%; object-fit: cover; }
+
+        /* Phone UI */
+        .phone-ui { height: 100%; display: flex; flex-direction: column; background: #fff; }
+        .phone-tab-view { width: 100%; height: 100%; display: flex; flex-direction: column; }
+        .phone-tab-view.hidden { display: none; }
+        .phone-tab { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #929292; cursor: pointer; }
+        .phone-tab i { font-size: 22px; margin-bottom: 4px; }
+        .phone-tab.active { color: #007aff; }
+
+        /* Keypad */
+        .phone-display { height: 25%; display: flex; justify-content: center; align-items: center; font-size: 32px; color: #000; flex-direction: column; }
+        .phone-display small { font-size: 12px; color: #007aff; margin-top: 5px; cursor: pointer; }
+        .keypad { flex: 1; padding-bottom: 20px; display: flex; flex-direction: column; justify-content: space-evenly; align-items: center; }
+        .key-row { display: flex; gap: 25px; width: 100%; justify-content: center; }
+        .key-btn { 
+            width: 65px; height: 65px; border-radius: 50%; border: 1px solid #999; 
+            display: flex; flex-direction: column; justify-content: center; align-items: center; 
+            font-size: 24px; cursor: pointer; background: #f5f5f5; transition: 0.1s;
+        }
+        .key-btn:active { background: #ccc; }
+        .key-sub { font-size: 9px; color: #555; letter-spacing: 1px; margin-top: -2px; }
+        .call-btn { background: #4cd964; border: none; color: #fff; font-size: 28px; border: 1px solid #4cd964; }
+        .call-btn:active { background: #3cb850; }
+
+        /* Common List Views */
+        .list-view { background: #fff; flex: 1; overflow: hidden; display: flex; flex-direction: column; }
+        .list-content { flex: 1; overflow-y: auto; }
+        .list-item { 
+            padding: 12px 15px; border-bottom: 1px solid #e5e5e5; font-size: 17px; font-weight: 600; color: #000; 
+            display: flex; justify-content: space-between; align-items: center; cursor: pointer;
+        }
+        .list-item:active { background: #e5e5e5; }
+        .list-group { background: #f7f7f7; padding: 5px 15px; font-weight: 700; font-size: 14px; color: #000; }
+        .li-left { display: flex; flex-direction: column; }
+        .li-sub { font-size: 12px; font-weight: 400; color: #888; margin-top: 2px; }
+        .li-name.missed { color: #ff3b30; }
+        .li-icon { color: #007aff; font-size: 20px; }
+        .li-time { font-size: 14px; color: #888; font-weight: 400; }
+
+        /* Active Call Screen */
+        #phone-call-screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 50;
+            display: none; flex-direction: column;
+        }
+        #phone-call-screen.active { display: flex; }
+        .pcs-bg {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: url('https://images.unsplash.com/photo-1506744038136-46273834b3fb?q=80&w=1000') center/cover;
+            filter: blur(20px) brightness(0.6); z-index: 1; transform: scale(1.1);
+        }
+        .pcs-content { position: relative; z-index: 2; width: 100%; height: 100%; display: flex; flex-direction: column; }
+        .pcs-info { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; margin-top: 40px; }
+        .pcs-name { font-size: 34px; font-weight: 300; margin-bottom: 10px; }
+        .pcs-status { font-size: 18px; opacity: 0.8; }
+        .pcs-grid { 
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px 10px; 
+            padding: 0 30px; margin-bottom: 40px; 
+        }
+        .pcs-btn { 
+            display: flex; flex-direction: column; align-items: center; justify-content: center; 
+            color: #fff; font-size: 12px; gap: 5px; cursor: pointer; opacity: 0.9;
+        }
+        .pcs-btn i { 
+            font-size: 26px; width: 60px; height: 60px; border: 1px solid rgba(255,255,255,0.3); 
+            border-radius: 50%; display: flex; justify-content: center; align-items: center; 
+            transition: 0.2s; background: rgba(0,0,0,0.1);
+        }
+        .pcs-btn:active i { background: rgba(255,255,255,0.2); }
+        .pcs-end-area { height: 100px; display: flex; justify-content: center; align-items: center; padding-bottom: 20px; }
+        .call-end-btn { background: #ff3b30; border-color: #ff3b30; color: #fff; transform: rotate(135deg); font-size: 28px; }
+        .call-end-btn:active { background: #d63028; }
+
+        /* Safari */
+        .safari-layout { display: flex; flex-direction: column; height: 100%; background: #fff; }
+        .safari-bar { height: 50px; background: #f8f8f8; border-bottom: 1px solid #ccc; display: flex; align-items: center; padding: 0 10px; gap: 10px; }
+        .url-input { flex: 1; height: 30px; background: #e5e5e8; border: none; border-radius: 5px; padding: 0 10px; font-size: 14px; text-align: center; color: #000; outline: none; }
+        .safari-content { flex: 1; background: #fff; overflow: hidden; position: relative; }
+        .safari-placeholder { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; color: #888; }
+        .safari-bottom { height: 44px; background: #f8f8f8; border-top: 1px solid #ccc; display: flex; justify-content: space-around; align-items: center; color: #007aff; font-size: 20px; }
+
+        /* Music App */
+        .music-tab-view { width: 100%; height: 100%; display: flex; flex-direction: column; }
+        .music-tab-view.hidden { display: none; }
+
+        .music-now-playing { 
+            flex: 1; background: #fff; display: flex; flex-direction: column; 
+            padding: 10px 20px; align-items: center; overflow: hidden; 
+        }
+        .album-art { 
+            width: 180px; height: 180px; background: #333; margin-top: 15px; 
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2); overflow: hidden; flex-shrink: 0;
+        }
+        .album-art img { width: 100%; height: 100%; object-fit: cover; }
+        
+        .music-info { text-align: center; margin-top: 20px; margin-bottom: 15px; flex-shrink: 0; }
+        .track-title { font-size: 18px; font-weight: 600; color: #000; margin-bottom: 4px; }
+        .artist-name { font-size: 14px; color: #ff3b30; }
+        
+        .music-controls-area {
+            width: 100%; margin-top: auto; display: flex; flex-direction: column; margin-bottom: 10px;
+        }
+        .m-progress { width: 100%; height: 4px; background: #e5e5e5; border-radius: 2px; margin-bottom: 20px; position: relative; }
+        .m-fill { width: 30%; height: 100%; background: #555; border-radius: 2px; transition: width 0.1s linear; }
+        
+        .music-controls { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 0 15px; }
+        .m-btn { font-size: 24px; color: #000; cursor: pointer; }
+        .m-btn-play { font-size: 40px; }
+        
+        /* Music Tabs Customization (Task 1) */
+        .music-tab {
+            flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            color: rgba(255, 59, 48, 0.5); /* Faded red for inactive */
+            cursor: pointer; font-size: 10px; /* Smaller text */
+        }
+        .music-tab i { font-size: 22px; margin-bottom: 3px; }
+        .music-tab.active { color: #ff3b30; /* Bright red for active */ font-weight: 600; }
+
+
+        /* Notes App (Task 2) */
+        #app-notes { background: #fff; }
+        .notes-list-bg { background: #fff; height: 100%; display: flex; flex-direction: column; }
+        .note-list-item { padding: 15px; border-bottom: 1px solid #eee; cursor: pointer; }
+        .note-list-item:active { background: #f5f5f5; }
+        .n-title { font-weight: 700; font-size: 16px; margin-bottom: 3px; }
+        .n-preview { font-size: 13px; color: #888; display: flex; gap: 5px; }
+        
+        /* Skeuomorphic Note Paper */
+        #notes-edit-view {
+            height: 100%; display: none; flex-direction: column;
+            background-color: #fdfcbf;
+            background-image: linear-gradient(#f5f5f0 29px, #ccc 30px);
+            background-size: 100% 30px;
+            line-height: 30px;
+            animation: slideInRight 0.3s ease;
+            position: relative;
+        }
+        .note-paper-textarea {
+            flex: 1; width: 100%; height: 100%;
+            background: transparent; border: none; outline: none;
+            font-family: 'Marker Felt', 'Comic Sans MS', 'Chalkboard SE', sans-serif;
+            font-size: 18px; line-height: 30px;
+            padding: 0 20px; padding-top: 60px; /* Space for header */
+            color: #333; resize: none;
+        }
+        .notes-toolbar {
+            position: absolute; top: 0; width: 100%; height: 44px;
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 0 10px; z-index: 10;
+        }
+        .n-btn { color: #d48806; font-weight: 600; font-size: 14px; cursor: pointer; }
+        .n-btn:active { opacity: 0.5; }
+
+        /* Calendar */
+        .cal-view { height: 100%; display: flex; flex-direction: column; background: #fff; }
+        .cal-month-header { padding: 10px; display: flex; justify-content: space-between; align-items: center; font-size: 18px; color: #ff3b30; font-weight: 500; border-bottom: 1px solid #eee; }
+        .cal-grid-names { display: grid; grid-template-columns: repeat(7, 1fr); padding: 5px 0; border-bottom: 1px solid #ddd; background: #f9f9f9; }
+        .c-name { text-align: center; font-size: 10px; color: #555; font-weight: 600; }
+        .cal-grid-days { display: grid; grid-template-columns: repeat(7, 1fr); }
+        .c-day { aspect-ratio: 1; border-bottom: 1px solid #eee; border-right: 1px solid #eee; display: flex; justify-content: center; align-items: center; font-size: 14px; color: #333; }
+        .c-day.empty { background: #fcfcfc; }
+        .c-day.today { background: #ff3b30; color: #fff; font-weight: 700; }
+        .cal-events-list { flex: 1; background: #f0f0f6; border-top: 1px solid #ccc; padding: 10px; }
+        .cal-event { background: #fff; padding: 10px; border-radius: 5px; border-left: 4px solid #ff3b30; margin-bottom: 10px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+        
+        /* Mail */
+        .mail-list-ui { display: flex; flex-direction: column; background: #fff; height: 100%; }
+        .mail-item { padding: 10px 15px; border-bottom: 1px solid #e5e5e5; display: flex; flex-direction: column; position: relative; cursor: pointer; }
+        .mail-item:active { background: #e5e5e5; }
+        .mail-unread-dot { position: absolute; left: 5px; top: 18px; width: 8px; height: 8px; background: #007aff; border-radius: 50%; }
+        .m-sender { font-weight: 700; font-size: 15px; margin-bottom: 2px; display: flex; justify-content: space-between; }
+        .m-time { font-weight: 400; color: #8e8e93; font-size: 13px; }
+        .m-subject { font-weight: 600; font-size: 14px; margin-bottom: 2px; }
+        .m-preview { color: #8e8e93; font-size: 13px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .mail-footer { height: 30px; background: #f8f8f8; border-top: 1px solid #ccc; display: flex; justify-content: center; align-items: center; font-size: 11px; color: #555; }
+
+        /* Mail Read Animation */
+        #mail-view-read { animation: slideInRight 0.3s ease; }
+        @keyframes slideInRight { from { transform: translateX(100%); } to { transform: translateX(0); } }
+
+        /* --- HUD --- */
+        .system-hud {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 150px; height: 150px; background: rgba(230,230,230,0.85); backdrop-filter: blur(15px);
+            border-radius: 15px; z-index: 200; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            opacity: 0; visibility: hidden; transition: opacity 0.3s; pointer-events: none;
+        }
+        .system-hud.visible { opacity: 1; visibility: visible; }
+        .hud-icon { font-size: 50px; color: #333; margin-bottom: 15px; }
+        .vol-bar-track { width: 110px; height: 6px; background: #ccc; border-radius: 3px; overflow: hidden; }
+        .vol-bar-fill { height: 100%; background: #333; width: 50%; transition: width 0.1s; }
+        .hud-text { font-size: 16px; font-weight: 600; color: #333; margin-top: 10px; }
+
+        /* Colors */
+        .bg-green { background: linear-gradient(#56e066, #30b540); }
+        .bg-gray { background: linear-gradient(#8e8e93, #636366); }
+        .bg-blue { background: linear-gradient(#5ac8fa, #007aff); }
+        .bg-orange { background: linear-gradient(#ff9500, #ff5e00); }
+        .bg-yellow { background: linear-gradient(#ffd60a, #ffcc00); }
+        
+    </style>
+</head>
+<body>
+
+    <div class="iphone-chassis">
+        <div class="hw-btn btn-power" onclick="togglePower()"></div>
+        <div class="hw-btn btn-mute" onclick="toggleMute()"></div>
+        <div class="hw-btn btn-vol-up" onclick="changeVolume(10)"></div>
+        <div class="hw-btn btn-vol-down" onclick="changeVolume(-10)"></div>
+
+        <div class="bezel-top">
+            <div class="camera"></div>
+            <div class="speaker"></div>
+        </div>
+
+        <div class="screen-container">
+            <div id="black-screen"></div>
+            <div class="wallpaper" id="wallpaper"></div>
+            
+            <div class="status-bar">
+                <div style="width:50px; display:flex; gap:3px;">
+                    <i class="fas fa-circle" style="font-size:8px"></i>
+                    <i class="fas fa-circle" style="font-size:8px"></i>
+                    <i class="fas fa-circle" style="font-size:8px"></i>
+                    <i class="far fa-circle" style="font-size:8px"></i>
+                    <span id="carrier">LTE</span>
+                </div>
+                <div id="clock-sb">12:45</div>
+                <div style="width:50px; text-align:right;">
+                    <span>100%</span> <i class="fas fa-battery-full"></i>
+                </div>
+            </div>
+
+            <div id="hud" class="system-hud">
+                <i class="fas fa-volume-up hud-icon" id="hud-icon"></i>
+                <div class="vol-bar-track" id="hud-bar-container">
+                    <div class="vol-bar-fill" id="hud-bar"></div>
+                </div>
+                <div class="hud-text" id="hud-text" style="display:none;">Silent</div>
+            </div>
+
+            <div id="lock-screen">
+                <div class="ls-time" id="ls-time">12:45</div>
+                <div class="ls-date" id="ls-date">Tuesday, Nov 18</div>
+                <div class="swipe-text">Press Home to Unlock</div>
+            </div>
+
+            <!-- HOME SCREEN -->
+            <div id="home-screen">
+                <div class="grid">
+                    <!-- Row 1 -->
+                    <div class="icon-wrap" onclick="openApp('messages')">
+                        <div class="app-icon bg-green"><i class="fas fa-comment"></i></div>
+                        <span class="app-name">Messages</span>
+                    </div>
+                    <div class="icon-wrap" onclick="openApp('calendar')">
+                        <div class="app-icon" style="background:#fff; color:#333"><i class="fas fa-calendar-day"></i></div>
+                        <span class="app-name">Calendar</span>
+                    </div>
+                    <div class="icon-wrap" onclick="openApp('photos')">
+                        <div class="app-icon" style="background:#fff; color: #ff3b30"><i class="fas fa-images"></i></div>
+                        <span class="app-name">Photos</span>
+                    </div>
+                    <div class="icon-wrap" onclick="openApp('camera')">
+                        <div class="app-icon bg-gray"><i class="fas fa-camera"></i></div>
+                        <span class="app-name">Camera</span>
+                    </div>
+                    
+                    <!-- Row 2 -->
+                    <div class="icon-wrap" onclick="openApp('weather')">
+                        <div class="app-icon bg-blue"><i class="fas fa-cloud-sun"></i></div>
+                        <span class="app-name">Weather</span>
+                    </div>
+                    <div class="icon-wrap" onclick="openApp('calc')">
+                        <div class="app-icon bg-orange"><i class="fas fa-calculator"></i></div>
+                        <span class="app-name">Calc</span>
+                    </div>
+                     <div class="icon-wrap" onclick="openApp('settings')">
+                        <div class="app-icon bg-gray"><i class="fas fa-cog"></i></div>
+                        <span class="app-name">Settings</span>
+                    </div>
+                    <!-- NEW: Notes App Icon -->
+                    <div class="icon-wrap" onclick="openApp('notes')">
+                        <div class="app-icon bg-yellow" style="border-top: 10px solid #f4d03f;"><i class="fas fa-note-sticky" style="color:#333"></i></div>
+                        <span class="app-name">Notes</span>
+                    </div>
+                </div>
+
+                <div class="dock">
+                    <div class="icon-wrap" onclick="openApp('phone')"><div class="app-icon bg-green"><i class="fas fa-phone"></i></div></div>
+                    <div class="icon-wrap" onclick="openApp('mail')"><div class="app-icon bg-blue"><i class="fas fa-envelope"></i></div></div>
+                    <div class="icon-wrap" onclick="openApp('safari')"><div class="app-icon bg-blue"><i class="far fa-compass"></i></div></div>
+                    <div class="icon-wrap" onclick="openApp('music')"><div class="app-icon bg-orange"><i class="fas fa-music"></i></div></div>
+                </div>
+            </div>
+
+            <!-- === APPS === -->
+
+            <!-- App: MUSIC (Updated Tabs) -->
+            <div class="app-window" id="app-music">
+                <!-- VIEW: NOW PLAYING -->
+                <div id="music-view-player" class="music-tab-view">
+                    <div class="app-header">Now Playing</div>
+                    <div class="music-now-playing">
+                        <div class="album-art">
+                            <img id="music-art" src="https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?w=500&auto=format&fit=crop&q=60" alt="Album">
+                        </div>
+                        <div class="music-info">
+                            <div class="track-title" id="music-title">Get Lucky</div>
+                            <div class="artist-name" id="music-artist">Daft Punk</div>
+                        </div>
+                        
+                        <div class="music-controls-area">
+                            <div class="m-progress">
+                                <div class="m-fill" id="music-fill"></div>
+                            </div>
+                            <div class="music-controls">
+                                <i class="fas fa-backward m-btn"></i>
+                                <i class="fas fa-play m-btn m-btn-play" id="music-play-btn" onclick="toggleMusicPlay()"></i>
+                                <i class="fas fa-forward m-btn"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW: LIBRARY -->
+                <div id="music-view-library" class="music-tab-view hidden">
+                    <div class="app-header" style="color:#ff3b30">Library</div>
+                    <div class="list-view" style="height:100%">
+                        <div class="list-content">
+                            <div class="list-group">D</div>
+                            <div class="list-item" onclick="playTrack('Get Lucky', 'Daft Punk', 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?w=500')">
+                                <div class="li-left">
+                                    <div class="li-name">Get Lucky</div>
+                                    <div class="li-sub">Daft Punk</div>
+                                </div>
+                                <i class="fas fa-play li-icon" style="font-size:14px; opacity:0.5"></i>
+                            </div>
+                            <div class="list-item" onclick="playTrack('Instant Crush', 'Daft Punk', 'https://images.unsplash.com/photo-1619983081563-430f63602796?w=500')">
+                                <div class="li-left">
+                                    <div class="li-name">Instant Crush</div>
+                                    <div class="li-sub">Daft Punk</div>
+                                </div>
+                            </div>
+                            <div class="list-group">L</div>
+                            <div class="list-item" onclick="playTrack('Numb', 'Linkin Park', 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=500')">
+                                <div class="li-left">
+                                    <div class="li-name">Numb</div>
+                                    <div class="li-sub">Linkin Park</div>
+                                </div>
+                            </div>
+                            <div class="list-group">M</div>
+                            <div class="list-item" onclick="playTrack('Billie Jean', 'Michael Jackson', 'https://images.unsplash.com/photo-1520454974749-611b7248bc9b?w=500')">
+                                <div class="li-left">
+                                    <div class="li-name">Billie Jean</div>
+                                    <div class="li-sub">Michael Jackson</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MUSIC TABS (UPDATED STYLE) -->
+                <div class="safari-bottom" style="z-index:10; background:#f8f8f8; border-top:1px solid #ccc">
+                    <div class="music-tab active" id="mtab-player" onclick="switchMusicTab('player')">
+                        <i class="fas fa-compact-disc"></i>Now Playing
+                    </div>
+                    <div class="music-tab" id="mtab-library" onclick="switchMusicTab('library')">
+                        <i class="fas fa-music"></i>Library
+                    </div>
+                </div>
+            </div>
+
+            <!-- App: NOTES (NEW) -->
+            <div class="app-window" id="app-notes">
+                
+                <!-- List View -->
+                <div id="notes-list-view" class="notes-list-bg">
+                    <div class="app-header" style="background:#f8f8f8; border-bottom:1px solid #b2b2b2; color:#4a3b1d;">
+                        Notes
+                        <span style="position:absolute; right:10px; font-size:20px; color:#d48806; cursor:pointer" onclick="addNote()">+</span>
+                    </div>
+                    <div class="list-content" id="notes-container">
+                        <!-- Notes injected here -->
+                    </div>
+                </div>
+
+                <!-- Edit View -->
+                <div id="notes-edit-view">
+                    <div class="notes-toolbar">
+                        <div class="n-btn" onclick="closeNote()">
+                            <i class="fas fa-chevron-left" style="font-size:12px; margin-right:3px;"></i> Notes
+                        </div>
+                        <div class="n-btn" onclick="deleteNote()"><i class="fas fa-trash-can" style="font-size:16px;"></i></div>
+                        <div class="n-btn" onclick="closeNote()">Done</div>
+                    </div>
+                    <textarea id="note-content-area" class="note-paper-textarea" oninput="saveCurrentNote()"></textarea>
+                </div>
+
+            </div>
+
+            <!-- App: CALENDAR -->
+            <div class="app-window" id="app-calendar">
+                <div class="app-header" style="color:#ff3b30">Calendars</div>
+                <div class="cal-view">
+                    <div class="cal-month-header">
+                        <i class="fas fa-chevron-left"></i>
+                        <span>November 2025</span>
+                        <i class="fas fa-chevron-right"></i>
+                    </div>
+                    <div class="cal-grid-names">
+                        <div class="c-name">Sun</div><div class="c-name">Mon</div><div class="c-name">Tue</div>
+                        <div class="c-name">Wed</div><div class="c-name">Thu</div><div class="c-name">Fri</div><div class="c-name">Sat</div>
+                    </div>
+                    <div class="cal-grid-days">
+                        <div class="c-day empty"></div><div class="c-day empty"></div><div class="c-day empty"></div>
+                        <div class="c-day empty"></div><div class="c-day empty"></div><div class="c-day">1</div><div class="c-day">2</div>
+                        <div class="c-day">3</div><div class="c-day">4</div><div class="c-day">5</div><div class="c-day">6</div><div class="c-day">7</div><div class="c-day">8</div><div class="c-day">9</div>
+                        <div class="c-day">10</div><div class="c-day">11</div><div class="c-day">12</div><div class="c-day">13</div><div class="c-day">14</div><div class="c-day">15</div><div class="c-day">16</div>
+                        <div class="c-day">17</div><div class="c-day today">18</div><div class="c-day">19</div><div class="c-day">20</div><div class="c-day">21</div><div class="c-day">22</div><div class="c-day">23</div>
+                        <div class="c-day">24</div><div class="c-day">25</div><div class="c-day">26</div><div class="c-day">27</div><div class="c-day">28</div><div class="c-day">29</div><div class="c-day">30</div>
+                    </div>
+                    <div class="cal-events-list">
+                        <div class="cal-event">
+                            <div style="font-weight:600; font-size:14px;">Design Meeting</div>
+                            <div style="font-size:12px; color:#555">10:00 AM - 11:00 AM</div>
+                        </div>
+                        <div class="cal-event" style="border-left-color:#007aff">
+                            <div style="font-weight:600; font-size:14px;">Lunch with Tim</div>
+                            <div style="font-size:12px; color:#555">12:30 PM</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- App: MAIL (List + Read) -->
+            <div class="app-window" id="app-mail">
+                <!-- MAIL LIST VIEW -->
+                <div id="mail-view-list" style="height:100%; display:flex; flex-direction:column;">
+                    <div class="app-header">
+                        <span style="position:absolute; left:10px; font-size:14px; color:#007aff">Mailboxes</span>
+                        Inbox (2)
+                        <span style="position:absolute; right:10px; font-size:14px; color:#007aff"><i class="fas fa-pen-to-square"></i></span>
+                    </div>
+                    <div class="app-content mail-list-ui">
+                        <div class="mail-item" onclick="openEmail(1)">
+                            <div class="mail-unread-dot"></div>
+                            <div class="m-sender"><span>Apple</span> <span class="m-time">12:41 PM</span></div>
+                            <div class="m-subject">Welcome to iPhone</div>
+                            <div class="m-preview">Get started with your new iPhone. Discover the amazing features...</div>
+                        </div>
+                        <div class="mail-item" onclick="openEmail(2)">
+                            <div class="mail-unread-dot"></div>
+                            <div class="m-sender"><span>Steve Jobs</span> <span class="m-time">Yesterday</span></div>
+                            <div class="m-subject">One more thing...</div>
+                            <div class="m-preview">I have an idea for a new device. Let's meet at the cafe.</div>
+                        </div>
+                        <div class="mail-item" onclick="openEmail(3)">
+                            <div class="m-sender"><span>Tim Cook</span> <span class="m-time">Monday</span></div>
+                            <div class="m-subject">Production Update</div>
+                            <div class="m-preview">Supply chain looks good for the next quarter.</div>
+                        </div>
+                        <div class="mail-item" onclick="openEmail(4)">
+                            <div class="m-sender"><span>Jony Ive</span> <span class="m-time">Sunday</span></div>
+                            <div class="m-subject">Aluminium</div>
+                            <div class="m-preview">It is truly apologetically plastic. Wait, wrong phone.</div>
+                        </div>
+                        <div style="flex:1"></div>
+                        <div class="mail-footer">Updated Just Now</div>
+                    </div>
+                </div>
+
+                <!-- MAIL READ VIEW -->
+                <div id="mail-view-read" style="height:100%; display:none; flex-direction:column; background:#fff; z-index:2;">
+                    <div class="app-header">
+                        <div onclick="closeEmail()" style="position:absolute; left:5px; top:0; height:44px; display:flex; align-items:center; color:#007aff; cursor:pointer; font-size:14px; font-weight:400;">
+                            <i class="fas fa-chevron-left" style="font-size:18px; margin-right:5px;"></i> Inbox
+                        </div>
+                        <span id="read-header-sender">Sender</span>
+                        <span style="position:absolute; right:10px; font-size:14px; color:#007aff">Edit</span>
+                    </div>
+                    <div class="app-content" style="padding:20px;">
+                        <div style="display:flex; justify-content:space-between; margin-bottom:15px; border-bottom:1px solid #eee; padding-bottom:10px;">
+                            <div>
+                                <div style="font-weight:700; font-size:16px;" id="read-subject">Subject</div>
+                                <div style="color:#888; font-size:13px; margin-top:4px;">From: <span id="read-from" style="color:#007aff">Sender</span></div>
+                            </div>
+                            <div style="color:#888; font-size:12px;" id="read-time">Time</div>
+                        </div>
+                        <div style="font-size:15px; line-height:1.5; color:#333;" id="read-body">
+                            Content goes here.
+                        </div>
+                    </div>
+                    <div class="safari-bottom" style="height:44px; border-top:1px solid #ccc;">
+                        <i class="fas fa-flag" style="color:#007aff"></i>
+                        <i class="fas fa-folder" style="color:#007aff"></i>
+                        <i class="fas fa-trash" style="color:#007aff"></i>
+                        <i class="fas fa-reply" style="color:#007aff"></i>
+                        <i class="fas fa-pen-to-square" style="color:#007aff"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- App: PHONE -->
+            <div class="app-window" id="app-phone">
+                <div class="phone-ui" style="position:relative; overflow:hidden;">
+                    
+                    <!-- VIEW: KEYPAD (Default) -->
+                    <div id="phone-view-keypad" class="phone-tab-view">
+                        <div class="phone-display">
+                            <span id="phone-num"></span>
+                            <small onclick="clearPhone()">Delete</small>
+                        </div>
+                        <div class="keypad">
+                            <div class="key-row">
+                                <div class="key-btn" onclick="dial('1')">1</div>
+                                <div class="key-btn" onclick="dial('2')">2<div class="key-sub">ABC</div></div>
+                                <div class="key-btn" onclick="dial('3')">3<div class="key-sub">DEF</div></div>
+                            </div>
+                            <div class="key-row">
+                                <div class="key-btn" onclick="dial('4')">4<div class="key-sub">GHI</div></div>
+                                <div class="key-btn" onclick="dial('5')">5<div class="key-sub">JKL</div></div>
+                                <div class="key-btn" onclick="dial('6')">6<div class="key-sub">MNO</div></div>
+                            </div>
+                            <div class="key-row">
+                                <div class="key-btn" onclick="dial('7')">7<div class="key-sub">PQRS</div></div>
+                                <div class="key-btn" onclick="dial('8')">8<div class="key-sub">TUV</div></div>
+                                <div class="key-btn" onclick="dial('9')">9<div class="key-sub">WXYZ</div></div>
+                            </div>
+                            <div class="key-row">
+                                <div class="key-btn" onclick="dial('*')">*</div>
+                                <div class="key-btn" onclick="dial('0')">0<div class="key-sub">+</div></div>
+                                <div class="key-btn" onclick="dial('#')">#</div>
+                            </div>
+                            <div class="key-row">
+                                <div class="key-btn call-btn" onclick="makeCall()"><i class="fas fa-phone"></i></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- VIEW: FAVORITES -->
+                    <div id="phone-view-favs" class="phone-tab-view list-view hidden">
+                        <div class="app-header">Favorites</div>
+                        <div class="list-content">
+                            <div class="list-item" onclick="makeCall('Steve Jobs')">
+                                <div class="li-left">
+                                    <div class="li-name">Steve Jobs</div>
+                                    <div class="li-sub">mobile</div>
+                                </div>
+                                <i class="fas fa-info-circle li-icon"></i>
+                            </div>
+                            <div class="list-item" onclick="makeCall('Mom')">
+                                <div class="li-left">
+                                    <div class="li-name">Mom</div>
+                                    <div class="li-sub">home</div>
+                                </div>
+                                <i class="fas fa-info-circle li-icon"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- VIEW: RECENTS -->
+                    <div id="phone-view-recents" class="phone-tab-view list-view hidden">
+                         <div class="app-header">Recents</div>
+                         <div class="list-content">
+                            <div class="list-item" onclick="makeCall('Tim Cook')">
+                                <div class="li-left">
+                                    <div class="li-name missed">Tim Cook</div>
+                                    <div class="li-sub">mobile</div>
+                                </div>
+                                <span class="li-time">12:30</span>
+                            </div>
+                            <div class="list-item" onclick="makeCall('Jony Ive')">
+                                <div class="li-left">
+                                    <div class="li-name">Jony Ive</div>
+                                    <div class="li-sub">work</div>
+                                </div>
+                                <span class="li-time">Yesterday</span>
+                            </div>
+                         </div>
+                    </div>
+
+                    <!-- VIEW: CONTACTS -->
+                    <div id="phone-view-contacts" class="phone-tab-view list-view hidden">
+                        <div class="app-header">Contacts</div>
+                        <div class="list-content">
+                            <div class="list-group">A</div>
+                            <div class="list-item">Apple Support</div>
+                            <div class="list-group">J</div>
+                            <div class="list-item" onclick="makeCall('Jony Ive')">Jony Ive</div>
+                            <div class="list-item" onclick="makeCall('Steve Jobs')">Steve Jobs</div>
+                            <div class="list-group">T</div>
+                            <div class="list-item" onclick="makeCall('Tim Cook')">Tim Cook</div>
+                        </div>
+                    </div>
+
+                    <!-- OVERLAY: ACTIVE CALL SCREEN -->
+                    <div id="phone-call-screen">
+                        <div class="pcs-bg"></div>
+                        <div class="pcs-content">
+                            <div class="pcs-info">
+                                <div class="pcs-name" id="call-name">Unknown</div>
+                                <div class="pcs-status" id="call-status">calling...</div>
+                            </div>
+                            
+                            <div class="pcs-grid">
+                                <div class="pcs-btn"><i class="fas fa-microphone-slash"></i><span>mute</span></div>
+                                <div class="pcs-btn"><i class="fas fa-th"></i><span>keypad</span></div>
+                                <div class="pcs-btn"><i class="fas fa-volume-up"></i><span>speaker</span></div>
+                                <div class="pcs-btn"><i class="fas fa-plus"></i><span>add call</span></div>
+                                <div class="pcs-btn"><i class="fas fa-video"></i><span>FaceTime</span></div>
+                                <div class="pcs-btn"><i class="fas fa-user-circle"></i><span>contacts</span></div>
+                            </div>
+
+                            <div class="pcs-end-area">
+                                <div class="key-btn call-end-btn" onclick="endCall()"><i class="fas fa-phone-slash"></i></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TABS -->
+                    <div class="safari-bottom" style="background:#fff; font-size:12px; height:50px; border-top:1px solid #ccc; z-index:10;">
+                        <div class="phone-tab" onclick="switchPhoneTab('favs', this)">
+                            <i class="fas fa-star"></i>Favorites
+                        </div>
+                        <div class="phone-tab" onclick="switchPhoneTab('recents', this)">
+                            <i class="fas fa-clock"></i>Recents
+                        </div>
+                        <div class="phone-tab" onclick="switchPhoneTab('contacts', this)">
+                            <i class="fas fa-user-circle"></i>Contacts
+                        </div>
+                        <div class="phone-tab active" onclick="switchPhoneTab('keypad', this)">
+                            <i class="fas fa-th"></i>Keypad
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- App: WEATHER -->
+            <div class="app-window" id="app-weather">
+                <div class="weather-main">
+                    <div class="w-city">Cupertino</div>
+                    <div class="w-temp">72&deg;</div>
+                    <div class="w-desc">Mostly Sunny</div>
+                    <div style="flex:1"></div>
+                    <div class="w-week">
+                        <div class="w-day"><span>Tuesday</span><span>72&deg; / 55&deg;</span></div>
+                        <div class="w-day"><span>Wednesday</span><span>75&deg; / 58&deg;</span></div>
+                        <div class="w-day"><span>Thursday</span><span>68&deg; / 52&deg;</span></div>
+                        <div class="w-day"><span>Friday</span><span>70&deg; / 54&deg;</span></div>
+                        <div class="w-day"><span>Saturday</span><span>74&deg; / 56&deg;</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- App: PHOTOS -->
+            <div class="app-window" id="app-photos">
+                <div class="app-header" style="background:#f8f8f8; color:#007aff; justify-content:space-between; padding: 15px 10px 0;">
+                    <span>< Albums</span>
+                    <span style="color:#000">Camera Roll</span>
+                    <span>Edit</span>
+                </div>
+                <div class="app-content photo-grid">
+                    <div class="photo-item"><img src="https://images.unsplash.com/photo-1621193793262-427e32b31005?w=300"></div>
+                    <div class="photo-item"><img src="https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=300"></div>
+                    <div class="photo-item"><img src="https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?w=300"></div>
+                    <div class="photo-item"><img src="https://images.unsplash.com/photo-1518791841217-8f162f1e1131?w=300"></div>
+                    <div class="photo-item"><img src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=300"></div>
+                    <div class="photo-item"><img src="https://images.unsplash.com/photo-1494976388531-d1058494cdd8?w=300"></div>
+                    <div class="photo-item"><img src="https://images.unsplash.com/photo-1503023345310-bd7c1de61c7d?w=300"></div>
+                    <div class="photo-item"><img src="https://images.unsplash.com/photo-1481349518771-20055b2a7b24?w=300"></div>
+                    <div class="photo-item"><img src="https://images.unsplash.com/photo-1472214103451-9374bd1c798e?w=300"></div>
+                </div>
+            </div>
+
+            <!-- App: SAFARI -->
+            <div class="app-window" id="app-safari">
+                <div class="safari-layout">
+                    <div class="status-bar" style="background:#f8f8f8; color:#000; position:relative;">
+                        <div style="width:50px;">12:45</div>
+                    </div>
+                    <div class="safari-bar">
+                        <input type="text" class="url-input" value="apple.com" id="safari-url">
+                        <i class="fas fa-rotate-right" style="font-size:14px; color:#555"></i>
+                    </div>
+                    <div class="safari-content">
+                        <iframe src="about:blank" id="safari-frame" style="width:100%; height:100%; border:none;"></iframe>
+                        <div id="safari-placeholder" class="safari-placeholder">
+                            <i class="fab fa-apple" style="font-size:60px; margin-bottom:20px;"></i><br>
+                            Tap Go to load
+                        </div>
+                    </div>
+                    <div class="safari-bottom">
+                        <i class="fas fa-chevron-left" style="opacity:0.5"></i>
+                        <i class="fas fa-chevron-right" style="opacity:0.5"></i>
+                        <i class="fas fa-share-square"></i>
+                        <i class="fas fa-book"></i>
+                        <i class="far fa-clone"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- App: CALCULATOR -->
+            <div class="app-window" id="app-calc">
+                <div class="calc-display" id="calc-out">0</div>
+                <div class="calc-grid">
+                    <div class="calc-btn c-grey" onclick="calcOp('C')">C</div>
+                    <div class="calc-btn c-grey">±</div>
+                    <div class="calc-btn c-grey">%</div>
+                    <div class="calc-btn c-orange" onclick="calcOp('/')">÷</div>
+                    
+                    <div class="calc-btn c-dark" onclick="calcNum(7)">7</div>
+                    <div class="calc-btn c-dark" onclick="calcNum(8)">8</div>
+                    <div class="calc-btn c-dark" onclick="calcNum(9)">9</div>
+                    <div class="calc-btn c-orange" onclick="calcOp('*')">×</div>
+
+                    <div class="calc-btn c-dark" onclick="calcNum(4)">4</div>
+                    <div class="calc-btn c-dark" onclick="calcNum(5)">5</div>
+                    <div class="calc-btn c-dark" onclick="calcNum(6)">6</div>
+                    <div class="calc-btn c-orange" onclick="calcOp('-')">-</div>
+
+                    <div class="calc-btn c-dark" onclick="calcNum(1)">1</div>
+                    <div class="calc-btn c-dark" onclick="calcNum(2)">2</div>
+                    <div class="calc-btn c-dark" onclick="calcNum(3)">3</div>
+                    <div class="calc-btn c-orange" onclick="calcOp('+')">+</div>
+
+                    <div class="calc-btn c-dark c-zero" onclick="calcNum(0)">0</div>
+                    <div class="calc-btn c-dark">,</div>
+                    <div class="calc-btn c-orange" onclick="calcRes()">=</div>
+                </div>
+            </div>
+
+            <!-- App: SETTINGS -->
+            <div class="app-window" id="app-settings">
+                <div class="app-header">Settings</div>
+                <div class="app-content settings-list">
+                    <div class="s-group">
+                        <div class="s-item">
+                            <span>Airplane Mode</span>
+                            <div class="toggle off" onclick="toggleSwitch(this)"></div>
+                        </div>
+                        <div class="s-item">
+                            <span>Wi-Fi</span>
+                            <span style="color:#888">Not Connected ></span>
+                        </div>
+                        <div class="s-item">
+                            <span>Bluetooth</span>
+                            <span style="color:#888">On ></span>
+                        </div>
+                    </div>
+                    <div class="s-group">
+                         <div class="s-item" onclick="changeWallpaper()">
+                            <span>Change Wallpaper</span>
+                            <span style="color:#888">></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- App: MESSAGES -->
+            <div class="app-window" id="app-messages">
+                <div class="app-header">Steve Jobs</div>
+                <div class="app-content" style="background:#fff; display:flex; flex-direction:column;">
+                    <div class="msg-list" id="chat-history">
+                        <div class="msg received">Welcome back to iOS 6 style.</div>
+                        <div class="msg received">This feels nostalgic, right?</div>
+                    </div>
+                    <div style="margin-top:auto" class="msg-input-area">
+                        <input type="text" class="msg-input" placeholder="iMessage" id="msg-text">
+                        <span style="color:#007aff; font-weight:600; cursor:pointer" onclick="sendMsg()">Send</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- App: CAMERA -->
+            <div class="app-window" id="app-camera">
+                <div class="camera-view">
+                    <video id="cam-feed" autoplay playsinline muted></video>
+                    <div class="cam-controls">
+                        <div class="shutter-btn" onclick="alert('Click!')"></div>
+                    </div>
+                </div>
+            </div>
+
+        </div> <!-- End Screen Container -->
+
+        <div class="bezel-bottom">
+            <div class="home-btn" id="btn-home">
+                <div class="home-square"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* --- SYSTEM STATE --- */
+        const state = {
+            power: true,
+            locked: true,
+            currentApp: null,
+            volume: 50,
+            muted: false
+        };
+
+        const els = {
+            blackScreen: document.getElementById('black-screen'),
+            lockScreen: document.getElementById('lock-screen'),
+            homeScreen: document.getElementById('home-screen'),
+            wallpaper: document.getElementById('wallpaper'),
+            hud: document.getElementById('hud'),
+            hudBar: document.getElementById('hud-bar'),
+            hudIcon: document.getElementById('hud-icon'),
+            hudText: document.getElementById('hud-text'),
+            hudContainer: document.getElementById('hud-bar-container')
+        };
+
+        /* --- HARDWARE BUTTONS --- */
+        function togglePower() {
+            state.power = !state.power;
+            if (!state.power) {
+                els.blackScreen.classList.add('active');
+                if(state.currentApp) closeApp();
+                state.locked = true;
+                els.lockScreen.classList.remove('hidden');
+                els.homeScreen.classList.remove('unlocked');
+            } else {
+                els.blackScreen.classList.remove('active');
+            }
+        }
+
+        function toggleMute() {
+            if(!state.power) return;
+            state.muted = !state.muted;
+            showHud(state.muted ? 'mute' : 'unmute');
+        }
+
+        function changeVolume(delta) {
+            if(!state.power) return;
+            state.volume = Math.min(100, Math.max(0, state.volume + delta));
+            showHud('vol');
+        }
+
+        let hudTimeout;
+        function showHud(type) {
+            clearTimeout(hudTimeout);
+            els.hud.classList.add('visible');
+            if (type === 'vol') {
+                els.hudIcon.className = state.volume === 0 ? 'fas fa-volume-mute' : 'fas fa-volume-up';
+                els.hudBar.style.width = state.volume + '%';
+                els.hudContainer.style.display = 'block';
+                els.hudText.style.display = 'none';
+            } else {
+                els.hudIcon.className = type === 'mute' ? 'fas fa-bell-slash' : 'fas fa-bell';
+                els.hudContainer.style.display = 'none';
+                els.hudText.style.display = 'block';
+                els.hudText.textContent = type === 'mute' ? 'Silent' : 'Ringer';
+            }
+            hudTimeout = setTimeout(() => {
+                els.hud.classList.remove('visible');
+            }, 1500);
+        }
+
+        /* --- HOME BUTTON LOGIC --- */
+        document.getElementById('btn-home').addEventListener('click', () => {
+            if (!state.power) {
+                togglePower(); return;
+            }
+            if (state.locked) {
+                state.locked = false;
+                els.lockScreen.classList.add('hidden');
+                els.homeScreen.classList.add('unlocked');
+            } else if (state.currentApp) {
+                closeApp();
+            }
+        });
+
+        /* --- APP SYSTEM --- */
+        function openApp(appId) {
+            if(state.locked || !state.power) return;
+
+            const appEl = document.getElementById('app-' + appId);
+            if(appEl) {
+                state.currentApp = appEl;
+                appEl.classList.add('active');
+                els.homeScreen.classList.add('scaled');
+                
+                if(appId === 'camera') startCamera();
+                if(appId === 'safari') loadSafari();
+                if(appId === 'notes') renderNotes();
+            } else {
+                alert("App placeholder: " + appId);
+            }
+        }
+
+        function closeApp() {
+            if (state.currentApp) {
+                state.currentApp.classList.remove('active');
+                if(state.currentApp.id === 'app-camera') stopCamera();
+                state.currentApp = null;
+            }
+            els.homeScreen.classList.remove('scaled');
+        }
+
+        /* --- PHONE LOGIC --- */
+        let phoneInput = "";
+        let callTimerInterval;
+        let callSeconds = 0;
+
+        function dial(key) {
+            if(phoneInput.length < 12) {
+                phoneInput += key;
+                document.getElementById('phone-num').textContent = phoneInput;
+            }
+        }
+        
+        function clearPhone() {
+            phoneInput = phoneInput.slice(0, -1);
+            document.getElementById('phone-num').textContent = phoneInput;
+        }
+
+        function switchPhoneTab(tabId, tabEl) {
+            document.getElementById('phone-view-keypad').classList.add('hidden');
+            document.getElementById('phone-view-favs').classList.add('hidden');
+            document.getElementById('phone-view-recents').classList.add('hidden');
+            document.getElementById('phone-view-contacts').classList.add('hidden');
+            
+            document.getElementById('phone-view-' + tabId).classList.remove('hidden');
+            
+            const tabs = document.querySelectorAll('.phone-tab');
+            tabs.forEach(t => t.classList.remove('active'));
+            if(tabEl) tabEl.classList.add('active');
+        }
+
+        function makeCall(nameOverride) {
+            const number = nameOverride || phoneInput;
+            if (!number) return;
+
+            const callScreen = document.getElementById('phone-call-screen');
+            const callName = document.getElementById('call-name');
+            const callStatus = document.getElementById('call-status');
+            
+            callName.textContent = number;
+            callStatus.textContent = "calling...";
+            callScreen.classList.add('active');
+
+            setTimeout(() => {
+                callSeconds = 0;
+                callStatus.textContent = "00:00";
+                clearInterval(callTimerInterval);
+                callTimerInterval = setInterval(() => {
+                    callSeconds++;
+                    const m = Math.floor(callSeconds / 60).toString().padStart(2, '0');
+                    const s = (callSeconds % 60).toString().padStart(2, '0');
+                    callStatus.textContent = `${m}:${s}`;
+                }, 1000);
+            }, 1500);
+        }
+
+        function endCall() {
+            clearInterval(callTimerInterval);
+            document.getElementById('phone-call-screen').classList.remove('active');
+            if(phoneInput && document.getElementById('phone-view-keypad').classList.contains('hidden') === false) {
+                 phoneInput = "";
+                 document.getElementById('phone-num').textContent = "";
+            }
+        }
+
+        /* --- NOTES LOGIC --- */
+        let notes = [
+            { id: 1, text: "Groceries:\n- Milk\n- Eggs\n- Bread\n- Apples", date: "10:30 AM" },
+            { id: 2, text: "Ideas for app:\n1. Skeuomorphic design\n2. Music player\n3. Camera integration", date: "Yesterday" }
+        ];
+        let currentNoteId = null;
+
+        function renderNotes() {
+            const container = document.getElementById('notes-container');
+            container.innerHTML = '';
+            notes.forEach(note => {
+                const lines = note.text.split('\n');
+                const title = lines[0] || "New Note";
+                const preview = lines[1] || "No additional text";
+                
+                const item = document.createElement('div');
+                item.className = 'note-list-item';
+                item.onclick = () => openNote(note.id);
+                item.innerHTML = `
+                    <div class="n-title">${title}</div>
+                    <div class="n-preview"><span>${note.date}</span> ${preview.substring(0, 25)}...</div>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        function openNote(id) {
+            currentNoteId = id;
+            const note = notes.find(n => n.id === id);
+            const textArea = document.getElementById('note-content-area');
+            textArea.value = note ? note.text : "";
+            
+            document.getElementById('notes-list-view').style.display = 'none';
+            document.getElementById('notes-edit-view').style.display = 'flex';
+        }
+
+        function addNote() {
+            const newId = Date.now();
+            const newNote = { id: newId, text: "", date: "Just Now" };
+            notes.unshift(newNote);
+            openNote(newId);
+        }
+
+        function saveCurrentNote() {
+            if(currentNoteId) {
+                const note = notes.find(n => n.id === currentNoteId);
+                if(note) note.text = document.getElementById('note-content-area').value;
+            }
+        }
+
+        function deleteNote() {
+            if(currentNoteId && confirm("Delete this note?")) {
+                notes = notes.filter(n => n.id !== currentNoteId);
+                closeNote();
+            }
+        }
+
+        function closeNote() {
+            document.getElementById('notes-edit-view').style.display = 'none';
+            document.getElementById('notes-list-view').style.display = 'flex';
+            renderNotes();
+            currentNoteId = null;
+        }
+
+
+        /* --- MUSIC LOGIC --- */
+        let isPlaying = false;
+        let musicProgress = 30;
+        let musicTimer;
+
+        function toggleMusicPlay() {
+            const btn = document.getElementById('music-play-btn');
+            const bar = document.getElementById('music-fill');
+            
+            isPlaying = !isPlaying;
+            
+            if (isPlaying) {
+                btn.className = 'fas fa-pause m-btn m-btn-play';
+                musicTimer = setInterval(() => {
+                    musicProgress += 0.5; 
+                    if (musicProgress >= 100) musicProgress = 0;
+                    bar.style.width = musicProgress + '%';
+                }, 100); 
+            } else {
+                btn.className = 'fas fa-play m-btn m-btn-play';
+                clearInterval(musicTimer);
+            }
+        }
+
+        function switchMusicTab(tab) {
+            document.getElementById('music-view-player').classList.toggle('hidden', tab !== 'player');
+            document.getElementById('music-view-library').classList.toggle('hidden', tab !== 'library');
+            
+            document.getElementById('mtab-player').classList.toggle('active', tab === 'player');
+            document.getElementById('mtab-library').classList.toggle('active', tab === 'library');
+        }
+
+        function playTrack(title, artist, artUrl) {
+            document.getElementById('music-title').textContent = title;
+            document.getElementById('music-artist').textContent = artist;
+            document.getElementById('music-art').src = artUrl;
+            
+            musicProgress = 0;
+            document.getElementById('music-fill').style.width = '0%';
+            if(!isPlaying) toggleMusicPlay();
+            
+            switchMusicTab('player');
+        }
+
+        /* --- MAIL LOGIC --- */
+        const emails = {
+            1: { sender: "Apple", from: "news@apple.com", time: "12:41 PM", subject: "Welcome to iPhone", body: "Get started with your new iPhone.<br><br>Discover the amazing features, download apps from the App Store, and enjoy your digital life.<br><br>Regards,<br>The Apple Team" },
+            2: { sender: "Steve Jobs", from: "sjobs@apple.com", time: "Yesterday", subject: "One more thing...", body: "I have an idea for a new device. It's not just a phone, it's an internet communicator and an iPod.<br><br>Let's meet at the cafe to discuss the interface prototypes.<br><br>Sent from my iPad prototype." },
+            3: { sender: "Tim Cook", from: "tcook@apple.com", time: "Monday", subject: "Production Update", body: "Supply chain looks good for the next quarter. Foxconn is ready to ramp up production for the new aluminium chassis.<br><br>Best,<br>Tim" },
+            4: { sender: "Jony Ive", from: "jive@apple.com", time: "Sunday", subject: "Aluminium", body: "It is truly apologetically plastic. Wait, wrong phone. I meant to say, the chamfered edges are designed with absolute precision.<br><br>The simplicity is the ultimate sophistication." }
+        };
+
+        function openEmail(id) {
+            const email = emails[id];
+            if(!email) return;
+
+            document.getElementById('read-header-sender').textContent = email.sender;
+            document.getElementById('read-subject').textContent = email.subject;
+            document.getElementById('read-from').textContent = email.from;
+            document.getElementById('read-time').textContent = email.time;
+            document.getElementById('read-body').innerHTML = email.body;
+
+            document.getElementById('mail-view-list').style.display = 'none';
+            document.getElementById('mail-view-read').style.display = 'flex';
+        }
+
+        function closeEmail() {
+            document.getElementById('mail-view-read').style.display = 'none';
+            document.getElementById('mail-view-list').style.display = 'flex';
+        }
+
+        /* --- SAFARI LOGIC --- */
+        function loadSafari() {
+            const input = document.getElementById('safari-url');
+            const frame = document.getElementById('safari-frame');
+            const place = document.getElementById('safari-placeholder');
+            input.addEventListener('keypress', function (e) {
+                if (e.key === 'Enter') {
+                    place.style.display = 'none';
+                    frame.src = "https://en.m.wikipedia.org/wiki/Special:Random"; 
+                }
+            });
+        }
+
+        /* --- CALCULATOR LOGIC --- */
+        let calcVal = "0";
+        function calcNum(n) { if(calcVal === "0") calcVal = ""; calcVal += n; updateCalc(); }
+        function calcOp(op) { if(op === 'C') calcVal = "0"; else calcVal += " " + op + " "; updateCalc(); }
+        function calcRes() { try { calcVal = eval(calcVal.replace(/×/g, '*').replace(/÷/g, '/')).toString(); } catch(e) { calcVal = "Error"; } updateCalc(); }
+        function updateCalc() { document.getElementById('calc-out').textContent = calcVal; }
+
+        /* --- CAMERA LOGIC --- */
+        function startCamera() {
+            const video = document.getElementById('cam-feed');
+            if(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                navigator.mediaDevices.getUserMedia({ video: true }).then(stream => { video.srcObject = stream; }).catch(err => { console.log("Cam error"); });
+            }
+        }
+        function stopCamera() {
+            const video = document.getElementById('cam-feed');
+            if(video.srcObject) { video.srcObject.getTracks().forEach(t => t.stop()); video.srcObject = null; }
+        }
+
+        /* --- MESSAGES LOGIC --- */
+        function sendMsg() {
+            const input = document.getElementById('msg-text');
+            if(!input.value) return;
+            const history = document.getElementById('chat-history');
+            const userMsg = document.createElement('div');
+            userMsg.className = 'msg sent'; userMsg.textContent = input.value;
+            history.appendChild(userMsg);
+            input.value = '';
+            setTimeout(() => {
+                const reply = document.createElement('div');
+                reply.className = 'msg received'; reply.textContent = "Sent from my iPhone.";
+                history.appendChild(reply);
+                history.scrollTop = history.scrollHeight;
+            }, 1000);
+        }
+
+        /* --- SETTINGS LOGIC --- */
+        function toggleSwitch(el) { el.classList.toggle('off'); }
+        const wallpapers = [
+            'https://images.unsplash.com/photo-1506744038136-46273834b3fb?q=80&w=1000',
+            'https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?q=80&w=1000',
+            'https://images.unsplash.com/photo-1621193793262-427e32b31005?q=80&w=1000'
+        ];
+        let wpIndex = 0;
+        function changeWallpaper() {
+            wpIndex = (wpIndex + 1) % wallpapers.length;
+            els.wallpaper.style.backgroundImage = `url('${wallpapers[wpIndex]}')`;
+        }
+
+        /* --- CLOCK --- */
+        function updateClock() {
+            const now = new Date();
+            const t = now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+            document.getElementById('ls-time').textContent = t;
+            document.getElementById('clock-sb').textContent = t;
+            const d = now.toLocaleDateString('en-US', {weekday:'long', month:'short', day:'numeric'});
+            document.getElementById('ls-date').textContent = d;
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+    </script>
+</body>
+</html>
